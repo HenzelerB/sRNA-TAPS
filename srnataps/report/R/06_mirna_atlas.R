@@ -85,7 +85,8 @@ genes <- read_mirna_genes(gtf_files[[1]])
 calls <- lapply(call_files, function(f) {
   cell_line <- sub("^treat_(.*)_replicate_miRNA_taps\\.tsv$", "\\1", basename(f))
   readr::read_tsv(f, show_col_types = FALSE,
-                   col_types = readr::cols(start = readr::col_integer(),
+                   col_types = readr::cols(chrom = readr::col_character(),
+                                            start = readr::col_integer(),
                                             end = readr::col_integer(),
                                             padj = readr::col_double())) %>%
     dplyr::mutate(cell_line = cell_line, genomic_position = start + 1L)

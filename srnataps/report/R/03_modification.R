@@ -693,10 +693,13 @@ if (nrow(metagene_sites) > 0 && nrow(c_opportunity_sites) > 0) {
   # produce)? D = max distance between the two empirical CDFs (0 = identical
   # distributions, larger = more different); p from the asymptotic KS null.
   ks_stats <- dplyr::bind_rows(lapply(levels(c_context_sites$biotype), function(bt) {
-    kt <- suppressWarnings(stats::ks.test(
-      c_context_sites$norm_pos[c_context_sites$biotype == bt],
-      c_opportunity_sites$norm_pos[c_opportunity_sites$biotype == bt]
-    ))
+    x <- stats::na.omit(c_context_sites$norm_pos[c_context_sites$biotype == bt])
+    y <- stats::na.omit(c_opportunity_sites$norm_pos[c_opportunity_sites$biotype == bt])
+    if (length(x) < 2 || length(y) < 2) {   # too few sites for a KS test
+      return(dplyr::tibble(biotype = factor(bt, levels = levels(c_context_sites$biotype)),
+                           label = paste0("KS n/a (n=", length(x), ")")))
+    }
+    kt <- suppressWarnings(stats::ks.test(x, y))
     dplyr::tibble(
       biotype = factor(bt, levels = levels(c_context_sites$biotype)),
       label = paste0("KS D=", sprintf("%.2f", kt$statistic),
@@ -795,11 +798,16 @@ if (nrow(metagene_sites) > 0 && nrow(c_opportunity_sites) > 0) {
   cpg_tests <- dplyr::bind_rows(lapply(levels(cpg_all$biotype), function(bt) {
     opp <- cpg_opportunity %>% dplyr::filter(biotype == bt)
     mod <- cpg_modified %>% dplyr::filter(biotype == bt)
+    n_of <- function(d, k) sum(d$n[d$cpg == k])   # 0 when a category is absent
     tbl <- matrix(
-      c(mod$n[mod$cpg == "CpG"], mod$n[mod$cpg == "non-CpG"],
-        opp$n[opp$cpg == "CpG"], opp$n[opp$cpg == "non-CpG"]),
+      c(n_of(mod, "CpG"), n_of(mod, "non-CpG"),
+        n_of(opp, "CpG"), n_of(opp, "non-CpG")),
       nrow = 2, dimnames = list(c("CpG", "non-CpG"), c("Modified", "Opportunity"))
     )
+    if (sum(tbl[, "Modified"]) == 0 || sum(tbl[, "Opportunity"]) == 0) {
+      return(dplyr::tibble(biotype = factor(bt, levels = levels(cpg_all$biotype)),
+                           label = "Fisher n/a"))
+    }
     ft <- stats::fisher.test(tbl)
     dplyr::tibble(
       biotype = factor(bt, levels = levels(cpg_all$biotype)),
