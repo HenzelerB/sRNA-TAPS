@@ -1105,8 +1105,8 @@
     { text: 'cd sRNA-TAPS && git checkout v0.1.0', type: 'cmd', delay: 100 },
     { text: 'python -m pip install -e .', type: 'cmd', delay: 100 },
     { text: '', type: 'br', delay: 0 },
-    { text: '# R packages for reports', type: 'comment', delay: 200 },
-    { text: 'Rscript install_R_packages.R', type: 'cmd', delay: 100 },
+    { text: '# pipeline tools and R for reports', type: 'comment', delay: 200 },
+    { text: 'conda env create -f environment.yaml', type: 'cmd', delay: 100 },
   ];
   const container = document.getElementById('install-terminal');
   if (!container) return;
