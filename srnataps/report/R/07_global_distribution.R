@@ -41,7 +41,8 @@ parse_file <- function(f) {
   sample <- sub(paste0("_", biotype, "_taps\\.tsv$"), "", bn)
 
   tryCatch({
-    d <- readr::read_tsv(f, show_col_types = FALSE)
+    d <- readr::read_tsv(f, show_col_types = FALSE,
+                         col_types = readr::cols(chrom = readr::col_character()))
     required_columns <- c("coverage", "mod_rate", "snp_flag")
     if (!all(required_columns %in% names(d))) return(NULL)
     d %>%

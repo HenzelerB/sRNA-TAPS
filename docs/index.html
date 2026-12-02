@@ -704,7 +704,7 @@
       <div class="hero-copy">
         <div class="hero-core">
   <img src="sRNA-taps_logo.svg" alt="sRNA-TAPS logo" class="hero-logo">
-  <div class="hero-badge">🧬 New · v0.1.0 released</div>
+  <div class="hero-badge">🧬 New · v1.0.0 released</div>
   <h1><span class="hero-title-main">m<sup>5</sup>C detection in <span class="hero-accent">small RNA</span></span><span class="hero-qualifier">without bisulfite conversion</span></h1>
   <p class="hero-desc">sRNA-TAPS calls m<sup>5</sup>C and hm<sup>5</sup>C in small RNA using TET-assisted pyridine borane sequencing with species-aware references.</p>
   <div class="hero-actions">
@@ -1102,11 +1102,11 @@
     { text: '', type: 'br', delay: 0 },
     { text: '# or from source', type: 'comment', delay: 200 },
     { text: 'git clone https://github.com/HenzelerB/sRNA-TAPS', type: 'cmd', delay: 100 },
-    { text: 'cd sRNA-TAPS && git checkout v0.1.0', type: 'cmd', delay: 100 },
+    { text: 'cd sRNA-TAPS && git checkout v1.0.0', type: 'cmd', delay: 100 },
     { text: 'python -m pip install -e .', type: 'cmd', delay: 100 },
     { text: '', type: 'br', delay: 0 },
-    { text: '# R packages for reports', type: 'comment', delay: 200 },
-    { text: 'Rscript install_R_packages.R', type: 'cmd', delay: 100 },
+    { text: '# pipeline tools and R for reports', type: 'comment', delay: 200 },
+    { text: 'conda env create -f environment.yaml', type: 'cmd', delay: 100 },
   ];
   const container = document.getElementById('install-terminal');
   if (!container) return;

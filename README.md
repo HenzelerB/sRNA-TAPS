@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Platform-Linux-lightgrey.svg" alt="Platform">
   <img src="https://img.shields.io/badge/References-Ensembl-green.svg" alt="Ensembl references">
   <a href="https://github.com/HenzelerB/sRNA-TAPS/actions/workflows/ci.yml"><img src="https://github.com/HenzelerB/sRNA-TAPS/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/HenzelerB/sRNA-TAPS/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-blue.svg" alt="Release v0.1.0"></a>
+  <a href="https://github.com/HenzelerB/sRNA-TAPS/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-blue.svg" alt="Release v1.0.0"></a>
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@ Sites are called against the untreated control, which gives a conversion baselin
 ```bash
 git clone https://github.com/HenzelerB/sRNA-TAPS
 cd sRNA-TAPS
-git checkout v0.1.0
+git checkout v1.0.0
 python -m pip install -e .
 ```
 
@@ -89,7 +89,7 @@ python -m pip install -e .
 python -m pip install sRNA-TAPS
 ```
 
-The PyPI package `0.1.0.post1` is the same code as the `v0.1.0` tag. Its version number differs because PyPI does not allow a file name to be reused. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.
+The PyPI package `1.0.0` is the same code as the `v1.0.0` tag. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.
 
 #### Full environment
 
@@ -101,7 +101,7 @@ python -m pip install -e . --no-deps
 
 #### R packages (for report figures)
 
-Required for publication-ready figure generation. Report figures are generated automatically as part of the pipeline, but R packages must be installed first.
+The conda environment above already contains R and every package the report figures need, so each cluster node uses the same R. Only when you run the reports with an R outside conda, install the packages into your personal library with:
 
 ```bash
 Rscript install_R_packages.R
@@ -145,10 +145,12 @@ The pipeline automatically downloads the selected species reference from Ensembl
 
 ## 🧬 Test Dataset
 
-`tests/simulate_taps_srna.py` writes a small synthetic dataset for checking an installation: 100 HEK samples (34 `treat`, 33 `pb_Ctrl`, 33 `no-treat`) and a matching `samples.tsv`.
+`tests/simulate_taps_srna.py` writes a small synthetic dataset for checking an installation: 100 HEK samples (34 `treat`, 33 `pb_Ctrl`, 33 `no-treat`), a matching `samples.tsv` and `truth_sites.tsv`, the seeded m5C sites in genomic coordinates. Reads come from real GRCh38 miRNA, mitochondrial tRNA, rRNA and snoRNA fragments ([`tests/test_data/sim_templates.tsv`](tests/test_data/sim_templates.tsv)). Each fragment contributes only reads that the three-letter alignment places back at their own locus, so every seeded site can be recovered. The same `--seed` gives identical files.
 
 ```bash
 python3 tests/simulate_taps_srna.py --outdir ~/srnataps_sim --reads 1000000 --seed 42
+# after the pipeline has run
+python3 tests/check_simulation_recovery.py --truth ~/srnataps_sim/truth_sites.tsv --project ~/srnataps_test
 ```
 
 The manuscript benchmark uses a separate ground-truth set, [`benchmark/fig2c_truth_set.tsv`](benchmark/fig2c_truth_set.tsv) (see [`benchmark/README.md`](benchmark/README.md)). Its generated FASTQ and alignment files are not bundled because they are large, but [`benchmark/simulation/`](benchmark/simulation/) rebuilds the truth table and reads.
@@ -633,24 +635,23 @@ outdir/
     └── figures/                 Per-stage R figures (PDF + PNG + SVG)
         ├── 01a_read_length_distribution.*
         ├── 01b_mapping_rates.*
-        ├── 02a_biotype_composition_all.*
-        ├── 02b_biotype_composition_mean.*
-        ├── 03a_modrate_distribution.*
-        ├── 03b_top_sites.*
-        ├── 03c_condition_comparison.*
-        ├── 03d_waterfall.*
-        ├── 03e_trinucleotide_context.*
+        ├── 02_biotype_composition.*
         ├── 03_global_modrate_distribution.*
         ├── 03_global_modrate_percentiles.tsv
-        ├── 04a_concordance_heatmap.*   (benchmark only)
-        ├── 04b_correlation.*           (benchmark only)
-        ├── 04c_site_overlap.*          (benchmark only)
-        ├── 05_seqlogo_combined_w5.*
-        ├── 05_seqlogo_combined_w10.*
-        ├── 05_seqlogo_<biotype>_w{5,10}.*
-        ├── 07_mirna_modification_atlas.*
-        ├── 07_mirna_modification_atlas.tsv
-        └── 07_mirna_mature_regions_mirbase.tsv
+        ├── 04a_modrate_distribution.*
+        ├── 04c_condition_comparison.*
+        ├── 04d_waterfall.*
+        ├── 04e_trinucleotide_context.*
+        ├── 04k_top10_sites_heatmap.* · 04k_top10_sites_per_biotype.*
+        ├── 04b, 04f to 04j             (when the data allow: top sites, metagene,
+        │                                 C context, Venn, cell line concordance, CpG)
+        ├── 05a to 05e                  (benchmark only: concordance, correlation,
+        │                                 overlap, rastair CpG vs all)
+        ├── 06a_sequence_context_all.* · 06b_sequence_context_by_biotype.*
+        ├── 06c_sequence_context_enrichment.* (+ frequency and significance TSVs)
+        ├── 06_sequence_context_site_summary.tsv
+        ├── 07_mirna_modification_atlas.* (+ .tsv)
+        └── 07_mirna_mature_regions_mirbase.tsv (when the miRBase GFF3 is present)
 ```
 
 ---

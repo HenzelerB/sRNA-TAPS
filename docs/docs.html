@@ -180,19 +180,19 @@
     <h3>From source</h3>
     <pre><code>git clone https://github.com/HenzelerB/sRNA-TAPS
 cd sRNA-TAPS
-git checkout v0.1.0
+git checkout v1.0.0
 python -m pip install -e .</code></pre>
 
     <h3>From PyPI</h3>
     <pre><code>python -m pip install sRNA-TAPS</code></pre>
-    <p>The PyPI package <code>0.1.0.post1</code> is the same code as the <code>v0.1.0</code> tag. Its version number differs because PyPI does not allow a file name to be reused. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.</p>
+    <p>The PyPI package <code>1.0.0</code> is the same code as the <code>v1.0.0</code> tag. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.</p>
 
     <h3>Full environment</h3>
     <pre><code>conda env create -f environment.yaml
 conda activate sRNA-TAPS</code></pre>
 
     <h3>R packages</h3>
-    <p>Required for report figure generation. Figures are produced automatically by the pipeline — install R packages once before the first run.</p>
+    <p>The conda environment already contains R and every package the report figures need, so each cluster node uses the same R. Only when you run the reports with an R outside conda, install the packages into your personal library:</p>
     <pre><code>Rscript install_R_packages.R</code></pre>
 
     <!-- ── QUICK START ──────────────────────────────────────────────────── -->
@@ -522,34 +522,32 @@ snakemake \
     └── figures/
         ├── 01a_read_length_distribution.{pdf,png,svg}
         ├── 01b_mapping_rates.{pdf,png,svg}
-        ├── 02a_biotype_composition_all.{pdf,png,svg}
-        ├── 02b_biotype_composition_mean.{pdf,png,svg}
-        ├── 03a_modrate_distribution.{pdf,png,svg}
-        ├── 03b_top_sites.{pdf,png,svg}
-        ├── 03c_condition_comparison.{pdf,png,svg}
-        ├── 03d_waterfall.{pdf,png,svg}
-        ├── 03e_trinucleotide_context.{pdf,png,svg}
-        ├── 04a_concordance_heatmap.{pdf,png,svg}   (benchmark only)
-        ├── 04b_correlation.{pdf,png,svg}           (benchmark only)
-        ├── 04c_site_overlap.{pdf,png,svg}          (benchmark only)
-        ├── 05_seqlogo_combined_w5.{pdf,png,svg}
-        ├── 05_seqlogo_combined_w10.{pdf,png,svg}
-        └── 05_seqlogo_&lt;biotype&gt;_w{5,10}.{pdf,png,svg}</code></pre>
+        ├── 02_biotype_composition.{pdf,png,svg}
+        ├── 03_global_modrate_distribution.{pdf,png,svg}
+        ├── 04a_modrate_distribution.{pdf,png,svg}
+        ├── 04c_condition_comparison.{pdf,png,svg}
+        ├── 04d_waterfall.{pdf,png,svg}
+        ├── 04e_trinucleotide_context.{pdf,png,svg}
+        ├── 04k_top10_sites_heatmap.{pdf,png,svg}
+        ├── 04b, 04f to 04j                  (when the data allow them)
+        ├── 05a to 05e                       (benchmark only)
+        ├── 06a_sequence_context_all.{pdf,png,svg}
+        ├── 06c_sequence_context_enrichment.{pdf,png,svg}
+        └── 07_mirna_modification_atlas.{pdf,png,svg}</code></pre>
 
     <!-- ── TEST DATASET ────────────────────────────────────────────────── -->
     <h2 id="testdata">Test Dataset</h2>
-    <p>The repository includes a synthetic FASTQ simulator (<code>tests/simulate_taps_srna.py</code>) that generates small RNA reads with realistic TAPS chemistry. Known m5C positions are seeded into the templates at 60 to 90% conversion in <code>treat</code>, against 5 to 10% in <code>pb_Ctrl</code> and 1 to 3% in <code>no-treat</code>.</p>
+    <p>The repository includes a synthetic FASTQ simulator (<code>tests/simulate_taps_srna.py</code>) that generates small RNA reads with TAPS chemistry from real GRCh38 miRNA, mitochondrial tRNA, rRNA and snoRNA fragments (<code>tests/test_data/sim_templates.tsv</code>). Known m5C sites convert at 60 to 90% in <code>treat</code>, against 5 to 10% in <code>pb_Ctrl</code> and 1 to 3% in <code>no-treat</code>. Each fragment contributes only reads that the three-letter alignment places back at their own locus, so every seeded site can be recovered. The same <code>--seed</code> gives identical files.</p>
     <p>The test dataset uses <strong>100 samples</strong> to stress-test the full pipeline at scale:</p>
     <pre><code>python3 tests/simulate_taps_srna.py \
     --outdir ~/srnataps_sim \
     --reads 1000000 \
     --seed 42</code></pre>
-    <p>This writes 100 <code>.fastq.gz</code> files and a <code>samples.tsv</code>.</p>
+    <p>This writes 100 <code>.fastq.gz</code> files, a <code>samples.tsv</code> and <code>truth_sites.tsv</code>, the seeded sites in genomic coordinates.</p>
     <pre><code># Run the test pipeline
 srnataps init --outdir ~/srnataps_test --species human --fastq-dir ~/srnataps_sim
 cp ~/srnataps_sim/samples.tsv ~/srnataps_test/samples.tsv
 cd ~/srnataps_test
-# Set the paths marked &lt;REQUIRED&gt; in config.yaml
 
 snakemake \
     --snakefile /path/to/sRNA-TAPS/srnataps/workflow/Snakefile \
@@ -558,7 +556,11 @@ snakemake \
 
     <!-- ── EXPECTED RESULTS ────────────────────────────────────────────── -->
     <h2 id="expected">Expected Results</h2>
-    <p>Seeded positions are defined by the templates in <code>tests/simulate_taps_srna.py</code>. They should show rates near the simulated 60 to 90% in <code>treat</code> and 1 to 3% in <code>no-treat</code>. Replicate-supported calls are written to <code>07d.replicate_calls/</code>.</p>
+    <p>Compare the calls with the seeded sites:</p>
+    <pre><code>python3 tests/check_simulation_recovery.py \
+    --truth   ~/srnataps_sim/truth_sites.tsv \
+    --project ~/srnataps_test</code></pre>
+    <p>Seeded sites should show pooled rates near 60 to 90% in <code>treat</code>, 5 to 10% in <code>pb_Ctrl</code> and 1 to 3% in <code>no-treat</code>, and most should be in the replicate tier (<code>07d.replicate_calls/</code>).</p>
     <div class="tip"><strong>Tip:</strong> This dataset checks that an installation runs from end to end. It is separate from the manuscript benchmark on the <a href="benchmarking.html">Benchmarking</a> page.</div>
 
   </main>

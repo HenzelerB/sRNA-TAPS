@@ -167,16 +167,16 @@
       </div>
     </div>
 
-  <div id="prereqs" class="note"><strong>Before you start:</strong> You need a SLURM cluster with the <code>sRNA-TAPS</code> conda environment active, R packages installed (<code>Rscript install_R_packages.R</code>), and the sRNA-TAPS repository cloned. No pre-built genome index is required &mdash; the pipeline downloads the configured species reference automatically.</div>
+  <div id="prereqs" class="note"><strong>Before you start:</strong> You need a SLURM cluster with the <code>sRNA-TAPS</code> conda environment active, built from <code>environment.yaml</code> (it includes R and the report packages), and the sRNA-TAPS repository cloned. No pre-built genome index is required &mdash; the pipeline downloads the configured species reference automatically.</div>
 
   <div id="step1" class="step-header"><div class="step-num">1</div><h2>Generate the test FASTQs</h2></div>
   <div class="step-block">
-    <p>The simulator generates 100 samples with accurate TAPS chemistry &mdash; seeded m5C positions at 60 to 90% conversion in <code>treat</code> and 1 to 3% background in <code>no-treat</code>. Reads are 18&ndash;50 nt with the TruSeq small RNA adapter, drawn from real hg38 loci (miRNA 40%, tRNA 25%, rRNA 25%, snoRNA 10%).</p>
+    <p>The simulator generates 100 samples with TAPS chemistry. Seeded m5C sites convert at 60 to 90% in <code>treat</code>, 5 to 10% in <code>pb_Ctrl</code> and 1 to 3% in <code>no-treat</code>; other C convert at 0.5%. Reads are 20 to 34 nt, half of them with the TruSeq small RNA adapter, drawn from real GRCh38 fragments: miRNA 40%, mitochondrial tRNA 25%, rRNA 25% and snoRNA 10%. Each fragment contributes only reads that the three-letter alignment places back at their own locus, so every seeded site can be recovered.</p>
     <pre><code>python3 tests/simulate_taps_srna.py \
     --outdir ~/srnataps_sim \
     --reads 1000000 \
     --seed 42</code></pre>
-    <p>You should see 100 <code>.fastq.gz</code> files and a <code>samples.tsv</code> written to the output directory.</p>
+    <p>You should see 100 <code>.fastq.gz</code> files, a <code>samples.tsv</code> and <code>truth_sites.tsv</code> (the seeded sites in genomic coordinates) in the output directory. This takes about 40 minutes.</p>
     <div class="tip"><strong>Tip:</strong> <code>--seed 42</code> makes the simulation fully reproducible. You will get identical results every time.</div>
   </div>
 
@@ -240,7 +240,7 @@ squeue -u $USER | wc -l</code></pre>
 ls ~/srnataps_test/04b.aligned/*.sorted.bam | wc -l   # expect 100
 
 # TAPS calls done?
-ls ~/srnataps_test/07.taps_calls/miRNA/ | wc -l       # expect 100 TSVs
+ls ~/srnataps_test/07.taps_calls/miRNA/*_taps.tsv | wc -l   # expect 100
 
 # Report figures generated?
 ls ~/srnataps_test/report/figures/*.pdf | wc -l</code></pre>
@@ -252,7 +252,11 @@ ls ~/srnataps_test/report/figures/*.pdf | wc -l</code></pre>
 
   <div id="step6" class="step-header"><div class="step-num">6</div><h2>Verify the TAPS signal</h2></div>
   <div class="step-block">
-    <p>Seeded positions are defined by the templates in <code>tests/simulate_taps_srna.py</code>. Once calling is complete, compare a treatment and an untreated sample:</p>
+    <p>The simulator wrote the seeded sites to <code>truth_sites.tsv</code>. Once the run is complete, compare them with the calls:</p>
+    <pre><code>python3 tests/check_simulation_recovery.py \
+    --truth   ~/srnataps_sim/truth_sites.tsv \
+    --project ~/srnataps_test</code></pre>
+    <p>For each biotype this prints the seeded sites, how many the replicate and stringent tiers recovered, the median pooled C to T rate at seeded sites per condition, and the replicate-tier calls that are not seeded sites. You can also look at single samples:</p>
     <pre><code>head ~/srnataps_test/07.taps_calls/miRNA/treat_HEK_R1_miRNA_taps.tsv
 head ~/srnataps_test/07.taps_calls/miRNA/no-treat_Ctrl_HEK_R1_miRNA_taps.tsv
 
@@ -265,7 +269,7 @@ ls ~/srnataps_test/07d.replicate_calls/miRNA/</code></pre>
       <tr><td>PB</td><td class="result-ok">5 to 10%</td></tr>
       <tr><td>Ctrl</td><td class="result-ok">1 to 3%</td></tr>
     </table>
-    <div class="tip"><strong>Treatment rates well above Ctrl at seeded positions show that the pipeline is working from end to end.</strong></div>
+    <div class="tip"><strong>Treatment rates well above both controls at seeded sites, and most seeded sites in the replicate tier, show that the pipeline works from end to end.</strong></div>
   </div>
 
   <div id="step7" class="step-header"><div class="step-num">7</div><h2>Explore the report figures</h2></div>
@@ -277,15 +281,17 @@ ls ~/srnataps_test/07d.replicate_calls/miRNA/</code></pre>
       <tr><th>Figure prefix</th><th>Contents</th></tr>
       <tr><td><code>01a_*</code></td><td>Read length distributions (raw and trimmed)</td></tr>
       <tr><td><code>01b_*</code></td><td>Bowtie1 mapping rates per sample</td></tr>
-      <tr><td><code>02a_*</code></td><td>Biotype composition &mdash; all samples</td></tr>
-      <tr><td><code>02b_*</code></td><td>Biotype composition &mdash; mean by condition</td></tr>
-      <tr><td><code>03a_*</code></td><td>Modification rate distributions</td></tr>
-      <tr><td><code>03b_*</code></td><td>Top m5C sites by &delta; score</td></tr>
-      <tr><td><code>03c_*</code></td><td>Condition comparison scatter</td></tr>
-      <tr><td><code>03d_*</code></td><td>Waterfall plot of called sites</td></tr>
-      <tr><td><code>03e_*</code></td><td>Trinucleotide context of called sites</td></tr>
-      <tr><td><code>05_seqlogo_*</code></td><td>Sequence logos &plusmn;5 and &plusmn;10 nt per biotype</td></tr>
+      <tr><td><code>02_*</code></td><td>Biotype composition per sample and condition</td></tr>
+      <tr><td><code>03_*</code></td><td>Genome-wide C to T rate distributions and percentiles</td></tr>
+      <tr><td><code>04a_*</code></td><td>Modification rate distributions</td></tr>
+      <tr><td><code>04c_*</code></td><td>Condition comparison scatter</td></tr>
+      <tr><td><code>04d_*</code></td><td>Waterfall plot of called sites</td></tr>
+      <tr><td><code>04e_*</code></td><td>Trinucleotide context of called sites</td></tr>
+      <tr><td><code>04k_*</code></td><td>Top 10 sites, heatmap and per biotype</td></tr>
+      <tr><td><code>06_*</code></td><td>Sequence context around called sites</td></tr>
+      <tr><td><code>07_*</code></td><td>miRNA modification atlas</td></tr>
     </table>
+    <p>Further panels (<code>04b</code>, <code>04f</code> to <code>04j</code>) appear when the data allow them, for example with two cell lines. The benchmark adds <code>05a</code> to <code>05e</code>.</p>
 
     <p>The aggregated MultiQC report covering FastQC, Trim Galore, and Bowtie1 is at:</p>
     <pre><code>~/srnataps_test/report/multiqc_report.html</code></pre>

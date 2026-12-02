@@ -20,6 +20,35 @@ dependencies:
   # rendering exceptions; Rich 15 removed that compatibility behavior.
   - rich>=13,<14
   - bismark=0.24.2
+  - rastair>=2.1
+
+  # R for the report figures, from conda so every node uses the same R
+  # (install_R_packages.R is then only needed outside conda)
+  - r-base>=4.3
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-readr
+  - r-scales
+  - r-rcolorbrewer
+  - r-ggrepel
+  - r-patchwork
+  - r-cowplot
+  - r-viridis
+  - r-ggbeeswarm
+  - r-ggridges
+  - r-optparse
+  - r-svglite
+  - r-stringr
+  - r-extrafont
+  - r-gridextra
+  - r-tibble
+  - r-venndiagram
+  - r-ggseqlogo
+  - bioconductor-biostrings
+  - bioconductor-genomicranges
+  - bioconductor-genomeinfodb
+  - bioconductor-bsgenome.hsapiens.ucsc.hg38
 
   # Workflow
   - snakemake>=9,<10
@@ -28,7 +57,6 @@ dependencies:
   # Python packages
   - pip
   - pip:
-    - rastair
     - astair
     - umap-learn
     - pacmap

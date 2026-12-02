@@ -5,8 +5,9 @@
 # Usage:
 #   Rscript install_R_packages.R
 #
-# Run once after setting up the conda environment.
-# Installs to the default R library path.
+# Not needed with the conda environment from environment.yaml, which already
+# provides R and these packages. Use it only for an R outside conda; on a
+# cluster, install into a personal library that every node can read.
 # =============================================================================
 
 pkgs <- c(
@@ -23,11 +24,18 @@ pkgs <- c(
   "ggbeeswarm",   # beeswarm plots
   "ggridges",     # ridge plots
   "optparse",     # CLI argument parsing
-  "stringr"       # string manipulation
+  "stringr",      # string manipulation
+  "extrafont",    # Arial in PDF output (loaded by 00_setup.R)
+  "gridExtra",    # multi-panel layouts
+  "tibble",       # data frames
+  "VennDiagram",  # site overlap diagrams
+  "svglite"       # editable SVG output
 )
 
-installed <- rownames(installed.packages())
-to_install <- pkgs[!pkgs %in% installed]
+# A package counts as present only if it loads; a folder from another R
+# version or with missing dependencies does not.
+loads <- function(p) suppressWarnings(requireNamespace(p, quietly = TRUE))
+to_install <- pkgs[!vapply(pkgs, loads, logical(1))]
 
 if (length(to_install) > 0) {
   message("Installing ", length(to_install), " packages: ",
@@ -66,8 +74,7 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
   install.packages("BiocManager")
 
 bioc_pkgs <- c("BSgenome.Hsapiens.UCSC.hg38", "GenomicRanges", "Biostrings")
-bioc_installed <- rownames(installed.packages())
-bioc_to_install <- bioc_pkgs[!bioc_pkgs %in% bioc_installed]
+bioc_to_install <- bioc_pkgs[!vapply(bioc_pkgs, loads, logical(1))]
 
 if (length(bioc_to_install) > 0) {
   message("Installing Bioconductor packages: ",
@@ -76,7 +83,7 @@ if (length(bioc_to_install) > 0) {
 }
 
 # ggseqlogo
-if (!"ggseqlogo" %in% rownames(installed.packages())) {
+if (!loads("ggseqlogo")) {
   install.packages("ggseqlogo",
                    repos = "https://cloud.r-project.org",
                    quiet = TRUE)

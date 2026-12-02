@@ -8,6 +8,9 @@ import gzip
 from pathlib import Path
 
 
+_COMPLEMENT = str.maketrans("ACGTNacgtn", "TGCANtgcan")
+
+
 def open_text(path, mode="rt"):
     path = str(path)
     if path.endswith(".gz"):
@@ -117,6 +120,11 @@ def restore_best_alignments(original_fastq, plus_bam, minus_bam, output_bam):
                 if name not in originals:
                     raise ValueError(f"alignment read absent from FASTQ: {name}")
                 sequence, quality = originals[name]
+                if read.is_reverse:
+                    # SAM stores reverse-strand reads reverse-complemented,
+                    # with qualities reversed; the caller relies on this.
+                    sequence = sequence.translate(_COMPLEMENT)[::-1]
+                    quality = quality[::-1]
                 read.query_sequence = sequence
                 read.query_qualities = pysam.qualitystring_to_array(quality)
                 for tag in ("MD", "NM", "XM"):
