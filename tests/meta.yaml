@@ -1,5 +1,5 @@
 {% set name = "sRNA-TAPS" %}
-{% set version = "0.1.0" %}
+{% set version = "1.0.0" %}
 
 package:
   name: {{ name|lower }}
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.io/packages/source/{{ name[0]|lower }}/{{ name|lower }}/sRNA_TAPS-{{ version }}.tar.gz
-  sha256: ""   # fill in after uploading to PyPI: sha256sum dist/sRNA_TAPS-0.1.0.tar.gz
+  sha256: ""   # fill in after uploading to PyPI: sha256sum dist/srna_taps-1.0.0.tar.gz
 
 build:
   number: 0

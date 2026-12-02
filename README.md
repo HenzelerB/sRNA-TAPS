@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Platform-Linux-lightgrey.svg" alt="Platform">
   <img src="https://img.shields.io/badge/References-Ensembl-green.svg" alt="Ensembl references">
   <a href="https://github.com/HenzelerB/sRNA-TAPS/actions/workflows/ci.yml"><img src="https://github.com/HenzelerB/sRNA-TAPS/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/HenzelerB/sRNA-TAPS/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-blue.svg" alt="Release v0.1.0"></a>
+  <a href="https://github.com/HenzelerB/sRNA-TAPS/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-blue.svg" alt="Release v1.0.0"></a>
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@ Sites are called against the untreated control, which gives a conversion baselin
 ```bash
 git clone https://github.com/HenzelerB/sRNA-TAPS
 cd sRNA-TAPS
-git checkout v0.1.0
+git checkout v1.0.0
 python -m pip install -e .
 ```
 
@@ -89,7 +89,7 @@ python -m pip install -e .
 python -m pip install sRNA-TAPS
 ```
 
-The PyPI package `0.1.0.post1` is the same code as the `v0.1.0` tag. Its version number differs because PyPI does not allow a file name to be reused. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.
+The PyPI package `1.0.0` is the same code as the `v1.0.0` tag. Pipeline tools such as Bowtie and samtools are installed separately, for example with the full environment below.
 
 #### Full environment
 
