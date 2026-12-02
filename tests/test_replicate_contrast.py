@@ -187,3 +187,30 @@ def test_bayesian_no_treat_primary_keeps_pb_as_reported_background(tmp_path):
     assert passing.iloc[0]["primary_control"] == "no_treat"
     assert passing.iloc[0]["replicate_pb_ctrl_posterior_probability"] < 0.95
     assert passing.iloc[0]["replicate_no_treat_posterior_probability"] > 0.95
+
+
+def test_bayesian_shift_probability_is_stable_at_deep_coverage():
+    from srnataps.replicate_contrast import bayesian_shift_probability
+
+    for coverage in (20, 2_000, 20_000, 200_000, 400_000):
+        treat = [(0.78 * coverage / 34, 0.22 * coverage / 34)] * 34
+        control = [(0.07 * coverage / 33, 0.93 * coverage / 33)] * 33
+        assert bayesian_shift_probability(treat, control, 3, minimum_delta=0.1) > 0.99
+        if coverage >= 2_000:   # with very few reads equal rates stay uncertain
+            same = [(0.07 * coverage / 34, 0.93 * coverage / 34)] * 34
+            assert bayesian_shift_probability(same, control, 3, minimum_delta=0.1) < 0.01
+
+
+def test_bayesian_tail_is_accurate_far_below_float_epsilon():
+    from srnataps.replicate_contrast import bayesian_shift_tail, replicate_pvalue
+
+    coverage = 200_000
+    treat = [(0.78 * coverage / 34, 0.22 * coverage / 34)] * 34
+    control = [(0.07 * coverage / 33, 0.93 * coverage / 33)] * 33
+    tail = bayesian_shift_tail(treat, control, 3, minimum_delta=0.1)
+    assert 0.0 <= tail < 1e-20          # clear deep sites pass a stringent cut-off
+    assert replicate_pvalue(treat, control, 3, "bayesian", minimum_delta=0.1) == tail
+    # a borderline shift is not driven to zero
+    near = [(0.17 * 2000 / 34, 0.83 * 2000 / 34)] * 34
+    ctrl = [(0.07 * 2000 / 33, 0.93 * 2000 / 33)] * 33
+    assert 0.2 < bayesian_shift_tail(near, ctrl, 3, minimum_delta=0.1) < 0.8

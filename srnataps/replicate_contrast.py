@@ -266,7 +266,7 @@ def _pooled_beta_posterior(observations, prior_alpha=1.0, prior_beta=1.0):
     return prior_alpha + modified, prior_beta + unmodified
 
 
-def bayesian_shift_probability(
+def bayesian_shift_tail(
     treat,
     control,
     minimum_replicates,
@@ -275,14 +275,22 @@ def bayesian_shift_probability(
     prior_beta=1.0,
     quadrature_points=128,
 ):
-    """Posterior P(treat_rate - control_rate >= minimum_delta).
+    """Posterior P(treat_rate - control_rate < minimum_delta).
 
     A conjugate beta-binomial model is used for each condition's pooled
-    replicate counts. The probability is computed by Gauss-Legendre quadrature
-    over the treatment posterior density and the control posterior CDF.
+    replicate counts. The tail is computed directly, so it stays accurate far
+    below 1e-16 (where 1 - posterior would round to 0 or lose all digits):
+
+        P(T < lower) + integral_lower^upper f_T(t) * P(C > t - delta) dt
+
+    with Gauss-Legendre quadrature over the central range of the treatment
+    posterior. Restricting the range matters at deep coverage, where the
+    posterior is a narrow spike that a fixed grid over [delta, 1] would miss.
     """
     if len(treat) < minimum_replicates or len(control) < minimum_replicates:
-        return 0.0
+        return 1.0
+    if minimum_delta >= 1.0:
+        return 1.0
 
     treat_alpha, treat_beta = _pooled_beta_posterior(
         treat, prior_alpha=prior_alpha, prior_beta=prior_beta
@@ -290,18 +298,28 @@ def bayesian_shift_probability(
     control_alpha, control_beta = _pooled_beta_posterior(
         control, prior_alpha=prior_alpha, prior_beta=prior_beta
     )
-    if minimum_delta >= 1.0:
-        return 0.0
-
-    lower = max(float(minimum_delta), 0.0)
-    upper = 1.0
+    edge = 1e-60
+    lower = max(float(minimum_delta), float(beta_distribution.ppf(edge, treat_alpha, treat_beta)))
+    upper = min(1.0, float(beta_distribution.isf(edge, treat_alpha, treat_beta)))
+    below = float(beta_distribution.cdf(lower, treat_alpha, treat_beta))
+    if upper <= lower:
+        return float(np.clip(below, 0.0, 1.0))
     nodes, weights = np.polynomial.legendre.leggauss(quadrature_points)
     theta_treat = 0.5 * (upper - lower) * nodes + 0.5 * (upper + lower)
     control_limit = np.clip(theta_treat - minimum_delta, 0.0, 1.0)
     density = beta_distribution.pdf(theta_treat, treat_alpha, treat_beta)
-    control_cdf = beta_distribution.cdf(control_limit, control_alpha, control_beta)
-    probability = 0.5 * (upper - lower) * np.sum(weights * density * control_cdf)
-    return float(np.clip(probability, 0.0, 1.0))
+    control_sf = beta_distribution.sf(control_limit, control_alpha, control_beta)
+    tail = below + 0.5 * (upper - lower) * np.sum(weights * density * control_sf)
+    return float(np.clip(tail, 0.0, 1.0))
+
+
+def bayesian_shift_probability(treat, control, minimum_replicates, minimum_delta=0.1, **kwargs):
+    """Posterior P(treat_rate - control_rate >= minimum_delta); see bayesian_shift_tail."""
+    if len(treat) < minimum_replicates or len(control) < minimum_replicates:
+        return 0.0
+    return 1.0 - bayesian_shift_tail(
+        treat, control, minimum_replicates, minimum_delta=minimum_delta, **kwargs
+    )
 
 
 def replicate_pvalue(
@@ -316,7 +334,7 @@ def replicate_pvalue(
     if statistical_test == "beta_binomial":
         return beta_binomial_lrt(treat, control, minimum_replicates)
     if statistical_test == "bayesian":
-        return 1.0 - bayesian_shift_probability(
+        return bayesian_shift_tail(
             treat,
             control,
             minimum_replicates,

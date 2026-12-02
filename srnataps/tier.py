@@ -32,6 +32,18 @@ def filter_stringent_calls(
         "no_treat_available",
     }
     missing = required - set(calls.columns)
+    no_candidates = (
+        "candidate_eligible" in calls.columns
+        and not calls["candidate_eligible"].fillna(False).astype(bool).any()
+    )
+    if missing and no_candidates:
+        # replicate_contrast skips the replicate test (and its columns) when no
+        # site reaches the coverage needed in all three conditions: nothing can pass.
+        empty = calls.iloc[0:0].copy()
+        empty["evidence_tier"] = pd.Series(dtype="object")
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        empty.to_csv(out_path, sep="\t", index=False)
+        return empty
     if missing:
         raise ValueError(f"{audit_path} missing columns: {', '.join(sorted(missing))}")
 
