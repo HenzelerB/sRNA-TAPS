@@ -18,6 +18,11 @@ It supersedes all earlier releases (0.1.0, 0.1.0.post1, 0.2.x and 0.3.0), which 
 - The stringent tier no longer fails when no site is eligible for the replicate test.
 - Report scripts handle sparse data (too few sites for a KS or Fisher test) and numeric chromosome names.
 
+### Added
+
+- `paper/final_site_tables.py` builds the two-tier m5C site tables of the manuscript
+  (3,791 candidate and 65 reproducible sites); see `paper/README.md`.
+
 ### Changed
 
 - The conda environment (`environment.yaml`) now provides R and all report packages, so every cluster node
