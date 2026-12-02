@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="sRNA-taps_logo.svg" alt="sRNA-TAPS logo" width="700">
+  <img src="https://raw.githubusercontent.com/HenzelerB/sRNA-TAPS/main/sRNA-taps_logo.svg" alt="sRNA-TAPS logo" width="700">
 </p>
 <p align="center"><strong>TAPS-based m5C and hm5C detection pipeline for small RNA sequencing</strong></p>
 
@@ -704,7 +704,7 @@ Copyright (c) 2026 Bennett Henzeler, Institute of Chemical Epigenetics, Ludwig-M
 ## 🏛️ Affiliation
 
 <p align="left">
-  <img src="Lab_Logo.png" height="80" alt="Institute of Chemical Epigenetics-Munich">
+  <img src="https://raw.githubusercontent.com/HenzelerB/sRNA-TAPS/main/Lab_Logo.png" height="80" alt="Institute of Chemical Epigenetics-Munich">
   <br><br>
   <a href="https://schneider.cup.uni-muenchen.de">Schneider Lab</a><br>
   Institute of Chemical Epigenetics-Munich (ICEM)<br>
